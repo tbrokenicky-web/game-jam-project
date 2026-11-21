@@ -1,4 +1,4 @@
-import pygame
+import pygame 
 import time
 import math
 
@@ -49,15 +49,6 @@ for row_number, row in enumerate(level):
             wall = pygame.Rect(col_number * TILE, row_number * TILE, TILE, TILE) # takes cordinets and give them form
             walls.append(wall)
 
-class Enemy():
-    def __init__(self, x, y):
-        self.hitbox = pygame.Rect(x, y, 24, 24)
-        self.speed = 2
-        self.health = 100
-
-class EnemyWeapon():
-    def __init__(self, x, y, cooldown):
-        self.body = pygame.Rect(x, y, 20, 20)
 
 # makes a variable of the key you press kinda
 
@@ -88,8 +79,8 @@ class Weapon():
         self.original.fill((0, 0, 0))
 
         self.image = self.original
-        # need both image and rect bc Surface dosent have cordinest
-        self.rect = self.image.get_rect()
+        
+        
     def follow(self, player):
         
         mouse_x, mouse_y = pygame.mouse.get_pos()
@@ -103,6 +94,7 @@ class Weapon():
         y = center_y + math.sin(angle) * self.radius
                                                             # convers angle from radians to an angle
         self.image = pygame.transform.rotate(self.original, -math.degrees(angle) ) # negitive becasue pygame y is fliped
+        # so that the player dosent orbit around its top left corner
         self.rect = self.image.get_rect(center= (x, y))
      
     def update(self, dt):
@@ -135,11 +127,47 @@ class Bullet():
         self.rect.y += self.by
     
 
-   
+class Enemy():
+    def __init__(self, x, y):
+        self.image = pygame.Surface((25, 25))
+        self.image.fill((255, 0, 0))
+        self.rect = self.image.get_rect(center= (x, y))
+        self.speed = 2
+        self.health = 100
+        self.angle = 0
+    
+    def follow(self, player):
+
+        player_x, player_y = player.hitbox.center
+        enemy1_x, enemy1_y = enemy1.rect.center
+
+        angle2 = math.atan2(enemy1_y - player_y, enemy1_x - player_x)
+
+        self.angle = angle2
+
+        self.image = pygame.transform.rotate(self.image, -math.degrees(angle2))
+
+        self.ex = math.cos(angle2) * self.speed
+        self.ey = math.sin(angle2) * self.speed
+
+        ex = self.ex
+        ey = self.ey
+
+        self.rect = self.image.get_rect(center= (ex, ey))
+
+        
 
 
 
 
+
+        
+
+enemy1 = Enemy(1000, 200)
+
+class EnemyWeapon():
+    def __init__(self, x, y, cooldown):
+        self.body = pygame.Rect(x, y, 20, 20)
 
 weapon1 = Weapon( 30, 0.5, (player.hitbox.x) + 40, (player.hitbox.y - 10))     
        
@@ -219,6 +247,7 @@ while running:
     move(player, distance_x, distance_y)
     weapon1.follow(player)
     weapon1.update(dt)
+    enemy1.follow(player)
     screen.fill((211, 211, 211))
     for wall in walls:
          # where to dispaly, what color, where and how big
@@ -227,6 +256,7 @@ while running:
     # uses pixels and cant be rotated
     pygame.draw.rect(screen, (240, 200, 60), player.hitbox)
     screen.blit(weapon1.image, weapon1.rect)
+    screen.blit(enemy1.image, enemy1.rect)
     # updates bullets postion and the if it hits a wall it gets removed from list
     for bullet in bullets:
         bullet.update()
