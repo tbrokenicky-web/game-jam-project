@@ -62,6 +62,8 @@ for row_number, row in enumerate(level):
 
 class Player_model():
     def __init__(self, x, y):
+        self.image = pygame.image.load("player._yes.png").convert_alpha()
+        self.image = pygame.transform.scale(self.image, (30, 30))
         self.hitbox =  pygame.Rect(x, y, 24, 24)
         self.speed = 4
         self.health = 100
@@ -84,11 +86,10 @@ class Weapon():
         self.angle = 0
         # capital normaly mena class
         # the staring postion every time you open the game
-        self.original = pygame.Surface((20, 20), pygame.SRCALPHA ) # adds a 4the valuse so that 0 = transparent
-        # fills that specific space
-        self.original.fill((0, 0, 0))
+        self.origonal = pygame.image.load("weapon.png")
+        self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
 
-        self.image = self.original
+        self.image = self.origonal
         
         
     def follow(self, player):
@@ -103,7 +104,7 @@ class Weapon():
         x = center_x + math.cos(angle) * self.radius
         y = center_y + math.sin(angle) * self.radius
                                                             # convers angle from radians to an angle
-        self.image = pygame.transform.rotate(self.original, -math.degrees(angle) ) # negitive becasue pygame y is fliped
+        self.image = pygame.transform.rotate(self.origonal, -math.degrees(angle) ) # negitive becasue pygame y is fliped
         # so that the player dosent orbit around its top left corner
         self.rect = self.image.get_rect(center= (x, y))
         self.hitbox = self.image.get_rect(center= (x, y))
@@ -124,33 +125,44 @@ class Weapon():
 
 
 class Bullet():
-    def __init__(self, x, y, angle, speed=10, damage=10) :
-        
+    def __init__(self, x, y,  angle, reach, owner, speed=10, damage=10) :
+        self.owner = owner
         self.hitbox = pygame.Rect(0, 0, 20, 20)
         self.hitbox.center = (x, y)
+        self.fx = float(x)
+        self.fy = float(y)
+        self.reach = reach
+        self.distance = 0
         # thes lines take the angle tells us what way we are facing and speed tells us how far to move
         self.bx = math.cos(angle) * speed
         self.by = math.sin(angle) * speed
         self.damage = damage
-    
+        self.speed = speed
+        self.origonal = pygame.image.load("bullets/bullet_summer.png")
+        self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
+        self.image = self.origonal
+
     def update(self):
-    
-        self.hitbox.x += self.bx
-        self.hitbox.y += self.by
-    
+        
+        self.fx += self.bx
+        self.fy += self.by
+        self.hitbox.center = (round(self.fx), round(self.fy))
+        self.distance += self.speed
+
 
 class Enemy():
-    def __init__(self, x, y):
+    def __init__(self, x, y) :
+        
         self.speed = 2
-        self.health = 100
-        self.max_health = 100
+        self.health = 50
+        self.max_health = 50
         self.angle = 0
         self.radius = 30
         self.hitbox = pygame.Rect(0, 0, 25, 25)
         self.hitbox.center = (x, y)
-        self.origonal = pygame.Surface((25, 25), pygame.SRCALPHA)
-        
-        self.origonal.fill((0, 0, 0))
+        self.origonal = pygame.image.load("enemy.png").convert_alpha()
+        # smoothscale blen pxiels together as they are trasnformed/ stretch shrucnk
+        self.origonal = pygame.transform.smoothscale(self.origonal, (30, 30))
         
         self.image = self.origonal
         self.rect = self.image.get_rect(center= (x, y))
@@ -167,24 +179,28 @@ class Enemy():
         self.image = pygame.transform.rotate(self.origonal, -math.degrees(angle2))
 
         self.rect = self.image.get_rect(center= self.hitbox.center)
-    
-
-
+        
+enemys = []
 enemy1 = Enemy(1000, 200)
+enemys.append(enemy1)
 enemy2 = Enemy(1000, 400)
+enemys.append(enemy2)
+
 
 class EnemyWeapon():
-    def __init__(self, x, y, cooldown, damge=10, ):
+    def __init__(self, x, y, cooldown, damge=10):
         self.radius = 30
         self.angle = 0
         self.timer = 0
         self.hitbox = pygame.Rect((0, 0, 20, 20))
         self.hitbox.center = (x, y)
-        self.origonal = pygame.Surface((20, 20), pygame.SRCALPHA)
-        self.origonal.fill((0, 0, 0))
+        self.origonal = pygame.image.load("weapon.png")
+        self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
         self.image = self.origonal
         self.cooldown = cooldown
         self.damage = damge
+        self.distance_x = 0
+        self.distance_y = 0
     def follow(self,player, entity):
         
         entity_x, entity_y = entity.hitbox.center
@@ -202,7 +218,7 @@ class EnemyWeapon():
         # so that the player dosent orbit around its top left corner
         self.rect = self.image.get_rect(center= (x, y))
         self.hitbox = self.image.get_rect(center= (x, y))
-    
+        
     def update(self, dt):
         self.timer = max(0, self.timer - dt)
 
@@ -213,7 +229,7 @@ class EnemyWeapon():
         self.timer = self.cooldown
         
 
-numOfEnemys = 2
+
 
 def drawHealthBar(surface, x, y,width, hight , health, max_health):
     ratio = max(0, health)/max_health
@@ -227,10 +243,10 @@ def enemyFire():
     pass
 
 weapon1 = Weapon( 30, 0.5, (player.hitbox.x) + 40, (player.hitbox.y - 10))     
-weapon2 = EnemyWeapon(enemy1.hitbox.x + 40, enemy1.hitbox.y - 10, 0.5)  
-weapon3 = EnemyWeapon(enemy2.hitbox.x + 40, enemy2.hitbox.y - 10, 0.5)   
+weapon2 = EnemyWeapon(enemy1.hitbox.x + 40, enemy1.hitbox.y - 10, 0.75)  
+weapon3 = EnemyWeapon(enemy2.hitbox.x + 40, enemy2.hitbox.y - 10,0.75)   
 
-def move(entity, dx, dy):
+def move(entity, dx, dy, others=()):
     """
     this is what makes collision
     first the hit box is set  plus equal to watever distane_x is 
@@ -240,26 +256,29 @@ def move(entity, dx, dy):
     then depending on where you hit the wall it sets your positon to that walls edge
     this is so you cannot pass right though the wall
     """
+    # walls pus the hitbox of all other enyitys
+    blocked = walls +[o.hitbox for o in others if o is not entity]
+
     # gets player postion and then add the disance it has moved each time it moves 
     entity.hitbox.x += dx 
-    for wall in walls:
-        if entity.hitbox.colliderect(wall):
+    for block in blocked:
+        if entity.hitbox.colliderect(block):
             # this just cheks which wall you hit if its greater it was the right side of the player and the lef tside of the wall
             if dx > 0:
                 # sets the players right edge to the walls left edge so you cant go through it
-                entity.hitbox.right = wall.left
+                entity.hitbox.right = block.left
             
             if dx < 0:
-                entity.hitbox.left = wall.right
+                entity.hitbox.left = block.right
     
     entity.hitbox.y += dy 
-    for wall in walls:
-        if entity.hitbox.colliderect(wall):
+    for block in blocked:
+        if entity.hitbox.colliderect(block):
             if dy > 0:
-                entity.hitbox.bottom = wall.top
+                entity.hitbox.bottom = block.top
 
             if dy < 0:
-                entity.hitbox.top = wall.bottom
+                entity.hitbox.top = block.bottom
 
 clock = pygame.time.Clock()
 
@@ -278,7 +297,7 @@ while running:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             clicked = True
             if weapon1.timer == 0 and weapon1.ammo > 0:
-                bullets.append(Bullet(weapon1.hitbox.centerx, weapon1.hitbox.centery, weapon1.angle))
+                bullets.append(Bullet(weapon1.hitbox.centerx, weapon1.hitbox.centery, weapon1.angle, 300, owner=player))
                 weapon1.attack()
                 
         
@@ -287,10 +306,10 @@ while running:
             clicked = False
 
     if weapon2.timer == 0:
-            bullets.append(Bullet(weapon2.hitbox.centerx, weapon2.hitbox.centery, weapon2.angle))
+            bullets.append(Bullet(weapon2.hitbox.centerx, weapon2.hitbox.centery, weapon2.angle, 300, owner=enemy1))
             weapon2.attack()
     if weapon3.timer == 0:
-            bullets.append(Bullet(weapon3.hitbox.centerx, weapon3.hitbox.centery, weapon3.angle))
+            bullets.append(Bullet(weapon3.hitbox.centerx, weapon3.hitbox.centery, weapon3.angle, 300, owner=enemy2))
             weapon3.attack()
     # this is the player movent and 
     keys = pygame.key.get_pressed()
@@ -310,18 +329,15 @@ while running:
 
     move(player, distance_x, distance_y)
 
-    enemy1.follow(player)
-    enemy_dx = math.cos(enemy1.angle) * enemy1.speed
-    enemy_dy = math.sin(enemy1.angle) * enemy1.speed
-    move(enemy1, enemy_dx, enemy_dy)
-    enemy1.rect.center = enemy1.hitbox.center
-    
-    enemy2.follow(player)
-    enemy2_dx = math.cos(enemy2.angle) * enemy2.speed
-    enemy2_dy = math.sin(enemy2.angle) * enemy2.speed
-    move(enemy2, enemy2_dx, enemy2_dy)
-    enemy2.rect.center = enemy2.hitbox.center
-
+    for enemy in enemys:
+        enemy.follow(player)
+        enemy_dx = math.cos(enemy.angle) * enemy.speed
+        enemy_dy = math.sin(enemy.angle) * enemy.speed
+        move(enemy, enemy_dx, enemy_dy, enemys)
+        enemy.rect.center = enemy.hitbox.center
+        
+        
+        
     # gets called every frame to check if youve moved and then update position
    
     
@@ -336,7 +352,8 @@ while running:
     for wall in walls:
         screen.blit(wall_image, wall)
     # uses pixels and cant be rotated without streatching
-    pygame.draw.rect(screen, (240, 200, 60), player.hitbox)
+   
+    screen.blit(player.image, player.hitbox)
     screen.blit(weapon1.image, weapon1.hitbox)
     screen.blit(weapon2.image, weapon2.hitbox)
     screen.blit(enemy1.image, enemy1.hitbox)
@@ -344,11 +361,41 @@ while running:
     screen.blit(weapon3.image, weapon3.hitbox)
     
     drawHealthBar(screen, 20, 10, 200, 20, player.health, player.max_health)
-    drawHealthBar(screen, 1000, 10, 200, 20, enemy1.health, enemy1.max_health)
+    drawHealthBar(screen, enemy1.hitbox.x , enemy1.hitbox.y, 40,  10, enemy1.health, enemy1.max_health)
+    drawHealthBar(screen, enemy2.hitbox.x , enemy2.hitbox.y, 40,  10, enemy2.health, enemy2.max_health)
 
     # updates bullets postion and the if it hits a wall it gets removed from list
     for bullet in bullets:
+        
         bullet.update()
+        hit = False
+        if bullet.distance >= bullet.reach:
+                bullets.remove(bullet)
+                continue
+        if bullet.owner == player:
+            for enemy in enemys:
+                if bullet.hitbox.colliderect(enemy.hitbox):
+                    enemy.health -= bullet.damage
+                    if enemy.health <= 0:
+                        enemy.hitbox.center = (1000, 200)
+                        enemy.health = enemy.max_health
+                    hit = True
+                    break
+            
+        else:
+              
+            if bullet.hitbox.colliderect(player.hitbox):
+                player.health -= bullet.damage
+                if player.health <= 0:
+                    player.hitbox.center = (80, 80)
+                    player.health = player.max_health
+                    
+                hit = False
+            
+        if hit:
+            bullets.remove(bullet)
+            continue
+        screen.blit(bullet.image, bullet.hitbox)
         for wall in walls:
             if bullet.hitbox.colliderect(wall):
                 bullets.remove(bullet)
@@ -359,38 +406,23 @@ while running:
                 if player.health <= 0:
                     player.hitbox.center = (80, 80)
                     player. health = 100
-                print(player.health)
-                break
-            if bullet.hitbox.colliderect(enemy1.hitbox):
-                bullets.remove(bullet)
-                enemy1.health -= weapon1.damage
-                if enemy1.health <= 0:
-                    enemy1.hitbox.center = (1000, 200)
-                    enemy1.health = 100
-                print(enemy1.health)
-                break
-            if bullet.hitbox.colliderect(player.hitbox):
-                bullets.remove(bullet)
-                player.health -= weapon3.damage
-                if player.health <= 0:
-                    player.hitbox.center = (80, 80)
-                    player. health = 100
-                print(player.health)
-                break
-            if bullet.hitbox.colliderect(enemy2.hitbox):
-                bullets.remove(bullet)
-                enemy2.health -= weapon3.damage
-                if enemy2.health <= 0:
-                    enemy2.hitbox.center = (1000, 200)
-                    enemy2.health = 100
-                print(enemy2.health)
+                
                 break
             
-        pygame.draw.rect(screen, (0, 0, 0), bullet.hitbox)
+            
+
+                
+            
+    
+                
+        
+        
+
+        
         
     pygame.display.flip()
 
-print(enemy1.health)
+
     
 
     
