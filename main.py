@@ -17,7 +17,9 @@ walls = []
 
 bullets = []
 
-level = [
+
+
+summer_level = [
     "################################",
     "#..............................#",
     "#..............................#",
@@ -38,24 +40,130 @@ level = [
     "################################",
 ]
 
+winter_level = [
+    "################################",
+    "#..............................#",
+    "#..............................#",
+    "#....##....##......##......##..#",
+    "#....##....##......##......##..#",
+    "#..............................#",
+    "#..............................#",
+    "#..............................#",
+    "#....##....##......##......##..#",
+    "#....##....##......##......##..#",
+    "#..............................#",
+    "#..............................#",
+    "#..............................#",
+    "#....##....##......##......##..#",
+    "#....##....##......##......##..#",
+    "#..............................#",
+    "#..............................#",
+    "################################",
+]
 
+
+fall_level = [
+    "################################",
+    "#..............##..............#",
+    "#..............##..............#",
+    "#..............##..............#",
+    "#....########..##..####....###.#",
+    "#..............................#",
+    "#..............................#",
+    "#..............................#",
+    "#........##############........#",
+    "#........##############........#",
+    "#..............................#",
+    "#..............................#",
+    "#..............................#",
+    "#....########..##..########....#",
+    "#..............##..............#",
+    "#..............##..............#",
+    "#..............##..............#",
+    "################################",
+]
+
+
+spring_level = [
+    "################################",
+    "#..............................#",
+    "#..............................#",
+    "#.....#####..........##....##..#",
+    "#.....#####..........##....##..#",
+    "#.....##...................##..#",
+    "#.....##......####.........##..#",
+    "#..............................#",
+    "#...........##....##...........#",
+    "#...........##....##...........#",
+    "#..............................#",
+    "#.....##......####.........##..#",
+    "#.....##...................##..#",
+    "#.....#####..........#####.##..#",
+    "#.....#####..........#####.##..#",
+    "#..............................#",
+    "#..............................#",
+    "################################",
+]
+
+levels = {
+
+    "summer": summer_level,
+    "winter": winter_level,
+    "fall": fall_level,
+    "spring": spring_level
+
+
+}
 
 screen = pygame.display.set_mode((WIDTH, HIGHT))
 pygame.display.set_caption("code app")
 
-wall_image = pygame.image.load("wallSummer.png").convert()
+wall_image = pygame.image.load("walls/wallSummer.png").convert()
 wall_image = pygame.transform.scale(wall_image, (TILE, TILE))
 
-beachBackground = pygame.image.load("beach_background.png").convert()
+
+files = {
+    "summer": ("maps/beach_background.png", "walls/wallSummer.png"),
+    "winter": ("maps/winter_background.png", "walls/wallWinter.png"),
+    "fall": ("maps/fall_background.png", "walls/wallFall.png"),
+    "spring": ("maps/spring_background.png", "walls/wallSpring.png")
+    
+}
+
+backgrounds = {}
+
+wall_images = {}
+
+for season, (background_file, wall_file) in files.items():
+    backgrounds[season] = pygame.image.load(background_file).convert()
+    image = pygame.image.load(wall_file)
+    wall_images[season] = pygame.transform.scale(image, (TILE, TILE))
+
+bullet_image = pygame.image.load("bullets/bullet_summer.png").convert_alpha()
+bullet_image = pygame.transform.scale(bullet_image, (20, 20))
+
+menu_background = pygame.image.load("UI_images/menu_background.png").convert()
+menu_background = pygame.transform.scale(menu_background, (WIDTH, HIGHT))
 
 
-# this check the row in the level
-for row_number, row in enumerate(level):
-    # this checks if a character in that level is something
-    for col_number, char in enumerate(row):
-        if char == "#":
-            wall = pygame.Rect(col_number * TILE, row_number * TILE, TILE, TILE) # takes cordinets and give them form
-            walls.append(wall)
+
+button_fall = pygame.image.load("UI_images/button_fall.png").convert()
+
+button_spring = pygame.image.load("UI_images/button_spring.png").convert()
+
+button_summer = pygame.image.load("UI_images/button_summer.png").convert()
+
+button_winter = pygame.image.load("UI_images/button_winter.png").convert()
+
+def loadLevel(level):
+    walls.clear()
+    bullets.clear()
+    for row_number, row in enumerate(level):
+        # this checks if a character in that level is something
+        for col_number, char in enumerate(row):
+            if char == "#":
+                wall = pygame.Rect(col_number * TILE, row_number * TILE, TILE, TILE) # takes cordinets and give them form
+                walls.append(wall)
 
 
 # makes a variable of the key you press kinda
@@ -86,7 +194,7 @@ class Weapon():
         self.angle = 0
         # capital normaly mena class
         # the staring postion every time you open the game
-        self.origonal = pygame.image.load("weapon.png")
+        self.origonal = pygame.image.load("weapon.png").convert_alpha()
         self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
 
         self.image = self.origonal
@@ -138,8 +246,8 @@ class Bullet():
         self.by = math.sin(angle) * speed
         self.damage = damage
         self.speed = speed
-        self.origonal = pygame.image.load("bullets/bullet_summer.png")
-        self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
+        self.origonal = bullet_image
+        self.origonal = bullet_image
         self.image = self.origonal
 
     def update(self):
@@ -150,42 +258,6 @@ class Bullet():
         self.distance += self.speed
 
 
-class Enemy():
-    def __init__(self, x, y) :
-        
-        self.speed = 2
-        self.health = 50
-        self.max_health = 50
-        self.angle = 0
-        self.radius = 30
-        self.hitbox = pygame.Rect(0, 0, 25, 25)
-        self.hitbox.center = (x, y)
-        self.origonal = pygame.image.load("enemy.png").convert_alpha()
-        # smoothscale blen pxiels together as they are trasnformed/ stretch shrucnk
-        self.origonal = pygame.transform.smoothscale(self.origonal, (30, 30))
-        
-        self.image = self.origonal
-        self.rect = self.image.get_rect(center= (x, y))
-    
-    def follow(self, player):
-
-        px, py = player.hitbox.center
-        ex, ey = self.hitbox.center
-
-        angle2 = math.atan2(py - ey, px - ex)
-
-        self.angle = angle2
-
-        self.image = pygame.transform.rotate(self.origonal, -math.degrees(angle2))
-
-        self.rect = self.image.get_rect(center= self.hitbox.center)
-        
-enemys = []
-enemy1 = Enemy(1000, 200)
-enemys.append(enemy1)
-enemy2 = Enemy(1000, 400)
-enemys.append(enemy2)
-
 
 class EnemyWeapon():
     def __init__(self, x, y, cooldown, damge=10):
@@ -194,7 +266,7 @@ class EnemyWeapon():
         self.timer = 0
         self.hitbox = pygame.Rect((0, 0, 20, 20))
         self.hitbox.center = (x, y)
-        self.origonal = pygame.image.load("weapon.png")
+        self.origonal = pygame.image.load("weapon.png").convert_alpha()
         self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
         self.image = self.origonal
         self.cooldown = cooldown
@@ -227,7 +299,45 @@ class EnemyWeapon():
             return
         
         self.timer = self.cooldown
+
+class Enemy():
+    def __init__(self, x, y) :
         
+        self.speed = 2
+        self.health = 50
+        self.max_health = 50
+        self.angle = 0
+        self.radius = 30
+        self.hitbox = pygame.Rect(0, 0, 25, 25)
+        self.hitbox.center = (x, y)
+        self.weapon = EnemyWeapon(x + 40, y - 10, 0.75)  
+
+        self.origonal = pygame.image.load("enemy.png").convert_alpha()
+        # smoothscale blen pxiels together as they are trasnformed/ stretch shrucnk
+        self.origonal = pygame.transform.smoothscale(self.origonal, (30, 30))
+        
+        self.image = self.origonal
+        self.rect = self.image.get_rect(center= (x, y))
+    
+    def follow(self, player):
+
+        px, py = player.hitbox.center
+        ex, ey = self.hitbox.center
+
+        angle2 = math.atan2(py - ey, px - ex)
+
+        self.angle = angle2
+
+        self.image = pygame.transform.rotate(self.origonal, -math.degrees(angle2))
+
+        self.rect = self.image.get_rect(center= self.hitbox.center)
+        
+enemys = []
+
+enemy1 = Enemy(1000, 200)
+enemys.append(enemy1)
+enemy2 = Enemy(1000, 400)
+enemys.append(enemy2)       
 
 
 
@@ -243,8 +353,7 @@ def enemyFire():
     pass
 
 weapon1 = Weapon( 30, 0.5, (player.hitbox.x) + 40, (player.hitbox.y - 10))     
-weapon2 = EnemyWeapon(enemy1.hitbox.x + 40, enemy1.hitbox.y - 10, 0.75)  
-weapon3 = EnemyWeapon(enemy2.hitbox.x + 40, enemy2.hitbox.y - 10,0.75)   
+ 
 
 def move(entity, dx, dy, others=()):
     """
@@ -280,21 +389,74 @@ def move(entity, dx, dy, others=()):
             if dy < 0:
                 entity.hitbox.top = block.bottom
 
+
+
+class mapButton():
+    next_y = 90
+
+    def __init__(self, x, season, image):
+        self.image = image
+        self.hitbox = pygame.Rect(0, 0, 360, 120)
+        self.season = season
+        self.hitbox = image.get_rect(topleft= (x, mapButton.next_y))
+
+        mapButton.next_y += 140
+    def draw(self, surface):
+        self.surface = surface
+        surface.blit(self.image, self.hitbox)
+
+      
+
+def menuDraw():
+    screen.blit(menu_background, (0, 0))
+    for button in buttons:
+        button.draw(screen)
+        
+        
+
+buttons = [
+    mapButton(20, "summer", button_summer),
+    mapButton(20, "winter", button_winter),
+    mapButton(20, "fall", button_fall),
+    mapButton(20, "spring", button_spring)
+]
+
 clock = pygame.time.Clock()
 
 clicked = False
 
 running = True
 
+state = "menu"
+
+Current_level = "summer"
+
+
+
 while running:
     dt = clock.tick(60) / 1000 # seconds secne last frame
-    
+    mp = pygame.mouse.get_pos
     for event in pygame.event.get():
+        
         if event.type == pygame.QUIT:
             running = False
-            
         
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        if state == "menu":
+            if event.type == pygame.MOUSEMOTION:
+                for button in buttons:
+                    if button.hitbox.collidepoint(event.pos):
+                        Current_level = button.season
+            
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button ==1:
+                for button in buttons:
+                    if button.hitbox.collidepoint(event.pos):
+                        Current_level = button.season
+                        loadLevel(levels[Current_level])
+                        state = "play"
+
+                
+
+        if state == "play" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             clicked = True
             if weapon1.timer == 0 and weapon1.ammo > 0:
                 bullets.append(Bullet(weapon1.hitbox.centerx, weapon1.hitbox.centery, weapon1.angle, 300, owner=player))
@@ -304,123 +466,114 @@ while running:
 
         if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             clicked = False
-
-    if weapon2.timer == 0:
-            bullets.append(Bullet(weapon2.hitbox.centerx, weapon2.hitbox.centery, weapon2.angle, 300, owner=enemy1))
-            weapon2.attack()
-    if weapon3.timer == 0:
-            bullets.append(Bullet(weapon3.hitbox.centerx, weapon3.hitbox.centery, weapon3.angle, 300, owner=enemy2))
-            weapon3.attack()
-    # this is the player movent and 
-    keys = pygame.key.get_pressed()
-    # jsut tell me how much my player is moving
-    distance_x = 0
-    distance_y = 0
-    if keys[pygame.K_a]:
-        distance_x = -player.speed
-    if keys[pygame.K_d]:
-        distance_x = player.speed
-
-    if keys[pygame.K_w]:
-        distance_y = -player.speed
-
-    if keys[pygame.K_s]:
-        distance_y = player.speed
-
-    move(player, distance_x, distance_y)
-
-    for enemy in enemys:
-        enemy.follow(player)
-        enemy_dx = math.cos(enemy.angle) * enemy.speed
-        enemy_dy = math.sin(enemy.angle) * enemy.speed
-        move(enemy, enemy_dx, enemy_dy, enemys)
-        enemy.rect.center = enemy.hitbox.center
         
-        
-        
-    # gets called every frame to check if youve moved and then update position
-   
     
-    
-    weapon1.follow(player)
-    weapon1.update(dt)
-    weapon3.update(dt)
-    weapon2.update(dt)
-    weapon2.follow(enemy1, player)
-    weapon3.follow(enemy2, player)
-    screen.blit(beachBackground, (0, 0))
-    for wall in walls:
-        screen.blit(wall_image, wall)
-    # uses pixels and cant be rotated without streatching
-   
-    screen.blit(player.image, player.hitbox)
-    screen.blit(weapon1.image, weapon1.hitbox)
-    screen.blit(weapon2.image, weapon2.hitbox)
-    screen.blit(enemy1.image, enemy1.hitbox)
-    screen.blit(enemy2.image, enemy2.hitbox)
-    screen.blit(weapon3.image, weapon3.hitbox)
-    
-    drawHealthBar(screen, 20, 10, 200, 20, player.health, player.max_health)
-    drawHealthBar(screen, enemy1.hitbox.x , enemy1.hitbox.y, 40,  10, enemy1.health, enemy1.max_health)
-    drawHealthBar(screen, enemy2.hitbox.x , enemy2.hitbox.y, 40,  10, enemy2.health, enemy2.max_health)
-
-    # updates bullets postion and the if it hits a wall it gets removed from list
-    for bullet in bullets:
+    if state == "menu":
+        menuDraw()
         
-        bullet.update()
-        hit = False
-        if bullet.distance >= bullet.reach:
+        
+        pygame.display.flip()
+    elif state == "play":
+        
+            
+        # this is the player movent and 
+        keys = pygame.key.get_pressed()
+        # jsut tell me how much my player is moving
+        distance_x = 0
+        distance_y = 0
+        if keys[pygame.K_a]:
+            distance_x = -player.speed
+        if keys[pygame.K_d]:
+            distance_x = player.speed
+
+        if keys[pygame.K_w]:
+            distance_y = -player.speed
+
+        if keys[pygame.K_s]:
+            distance_y = player.speed
+
+        move(player, distance_x, distance_y)
+
+        for enemy in enemys:
+           
+            enemy.follow(player)
+            enemy_dx = math.cos(enemy.angle) * enemy.speed
+            enemy_dy = math.sin(enemy.angle) * enemy.speed
+            move(enemy, enemy_dx, enemy_dy, enemys)
+            enemy.rect.center = enemy.hitbox.center
+            
+            weapon = enemy.weapon
+            weapon.follow(enemy, player)
+            weapon.update(dt)
+
+            
+
+            if weapon.timer == 0:
+                bullets.append(Bullet(weapon.hitbox.centerx, weapon.hitbox.centery, weapon.angle, 300, owner=enemy))
+                weapon.attack()
+
+            
+        # gets called every frame to check if youve moved and then update position
+        
+        weapon1.follow(player)
+        weapon1.update(dt)
+        screen.blit(backgrounds[Current_level], (0, 0))
+        for wall in walls:
+            screen.blit(wall_images[Current_level], wall)
+        # uses pixels and cant be rotated without streatching
+        for enemy in enemys:
+            screen.blit(enemy.image, enemy.hitbox)
+            screen.blit(enemy.weapon.image, enemy.weapon.hitbox)
+            drawHealthBar(screen, enemy.hitbox.x , enemy.hitbox.y, 40,  10, enemy.health, enemy.max_health)
+
+        screen.blit(player.image, player.hitbox)
+        screen.blit(weapon1.image, weapon1.hitbox)
+        
+      
+        
+        
+        drawHealthBar(screen, 20, 10, 200, 20, player.health, player.max_health)
+       
+        # updates bullets postion and the if it hits a wall it gets removed from list
+        for bullet in bullets:
+            
+            bullet.update()
+            hit = False
+            if bullet.distance >= bullet.reach:
+                    bullets.remove(bullet)
+                    continue
+            if bullet.owner == player:
+                for enemy in enemys:
+                    if bullet.hitbox.colliderect(enemy.hitbox):
+                        enemy.health -= bullet.damage
+                        if enemy.health <= 0:
+                            enemy.hitbox.center = (1000, 200)
+                            enemy.health = enemy.max_health
+                        hit = True
+                        break
+                
+            else:
+                
+                if bullet.hitbox.colliderect(player.hitbox):
+                    player.health -= bullet.damage
+                    if player.health <= 0:
+                        player.hitbox.center = (80, 80)
+                        player.health = player.max_health
+                        
+                    hit = True
+                
+            if hit:
                 bullets.remove(bullet)
                 continue
-        if bullet.owner == player:
-            for enemy in enemys:
-                if bullet.hitbox.colliderect(enemy.hitbox):
-                    enemy.health -= bullet.damage
-                    if enemy.health <= 0:
-                        enemy.hitbox.center = (1000, 200)
-                        enemy.health = enemy.max_health
-                    hit = True
+            screen.blit(bullet.image, bullet.hitbox)
+            for wall in walls:
+                if bullet.hitbox.colliderect(wall):
+                    bullets.remove(bullet)
                     break
-            
-        else:
-              
-            if bullet.hitbox.colliderect(player.hitbox):
-                player.health -= bullet.damage
-                if player.health <= 0:
-                    player.hitbox.center = (80, 80)
-                    player.health = player.max_health
                     
-                hit = False
-            
-        if hit:
-            bullets.remove(bullet)
-            continue
-        screen.blit(bullet.image, bullet.hitbox)
-        for wall in walls:
-            if bullet.hitbox.colliderect(wall):
-                bullets.remove(bullet)
-                break
-            if bullet.hitbox.colliderect(player.hitbox):
-                bullets.remove(bullet)
-                player.health -= weapon2.damage
-                if player.health <= 0:
-                    player.hitbox.center = (80, 80)
-                    player. health = 100
-                
-                break
-            
-            
-
-                
-            
-    
                 
         
-        
-
-        
-        
-    pygame.display.flip()
+        pygame.display.flip()
 
 
     
