@@ -148,22 +148,40 @@ menu_background = pygame.transform.scale(menu_background, (WIDTH, HIGHT))
 
 
 button_fall = pygame.image.load("UI_images/button_fall.png").convert()
+button_fall_locked = pygame.image.load("UI_images/button_fall_locked.png").convert()
 
 button_spring = pygame.image.load("UI_images/button_spring.png").convert()
+button_spring_locked = pygame.image.load("UI_images/button_spring_locked.png").convert()
 
 button_summer = pygame.image.load("UI_images/button_summer.png").convert()
 
 button_winter = pygame.image.load("UI_images/button_winter.png").convert()
+button_winter_locked = pygame.image.load("UI_images/button_winter_locked.png").convert()
 
-def loadLevel(level):
+level_enemys = {
+    "summer": [(1000, 200)],
+    "winter": [(1000, 200), (1000, 400)],
+    "spring": [(1000,200), (1000, 400), (1000, 600)],
+    "fall": [(1000,200), (1000, 400), (1000, 600), (1000, 640)]
+
+}
+def loadLevel(season):
     walls.clear()
     bullets.clear()
-    for row_number, row in enumerate(level):
+    enemys.clear()
+
+    
+    for x, y in level_enemys[season]:
+        enemys.append(Enemy(x, y))
+
+
+    for row_number, row in enumerate(levels[season]):
         # this checks if a character in that level is something
         for col_number, char in enumerate(row):
             if char == "#":
                 wall = pygame.Rect(col_number * TILE, row_number * TILE, TILE, TILE) # takes cordinets and give them form
                 walls.append(wall)
+                
 
 
 # makes a variable of the key you press kinda
@@ -334,10 +352,7 @@ class Enemy():
         
 enemys = []
 
-enemy1 = Enemy(1000, 200)
-enemys.append(enemy1)
-enemy2 = Enemy(1000, 400)
-enemys.append(enemy2)       
+
 
 
 
@@ -394,31 +409,36 @@ def move(entity, dx, dy, others=()):
 class mapButton():
     next_y = 90
 
-    def __init__(self, x, season, image):
+    def __init__(self, x, season, image, locked_image):
         self.image = image
         self.hitbox = pygame.Rect(0, 0, 360, 120)
         self.season = season
         self.hitbox = image.get_rect(topleft= (x, mapButton.next_y))
-
+        self.locked_image = locked_image
         mapButton.next_y += 140
     def draw(self, surface):
         self.surface = surface
-        surface.blit(self.image, self.hitbox)
+        if self.season in unlocked:
+            surface.blit(self.image, self.hitbox)
+        else:
+            surface.blit(self.locked_image, self.hitbox)
+
 
       
-
 def menuDraw():
     screen.blit(menu_background, (0, 0))
     for button in buttons:
         button.draw(screen)
         
-        
+unlocked = {"summer"}       
 
 buttons = [
-    mapButton(20, "summer", button_summer),
-    mapButton(20, "winter", button_winter),
-    mapButton(20, "fall", button_fall),
-    mapButton(20, "spring", button_spring)
+    mapButton(20, "summer", button_summer, None),
+    mapButton(20, "winter", button_winter, button_winter_locked),
+    mapButton(20, "fall", button_fall, button_fall_locked),
+    mapButton(20, "spring", button_spring, button_spring_locked)
+
+
 ]
 
 clock = pygame.time.Clock()
@@ -435,7 +455,7 @@ Current_level = "summer"
 
 while running:
     dt = clock.tick(60) / 1000 # seconds secne last frame
-    mp = pygame.mouse.get_pos
+    
     for event in pygame.event.get():
         
         if event.type == pygame.QUIT:
@@ -449,9 +469,10 @@ while running:
             
             if event.type == pygame.MOUSEBUTTONDOWN and event.button ==1:
                 for button in buttons:
-                    if button.hitbox.collidepoint(event.pos):
+                    if button.hitbox.collidepoint(event.pos) and button.season in unlocked:
                         Current_level = button.season
-                        loadLevel(levels[Current_level])
+                        loadLevel(Current_level)
+                              
                         state = "play"
 
                 
@@ -495,7 +516,9 @@ while running:
         move(player, distance_x, distance_y)
 
         for enemy in enemys:
-           
+            
+            
+
             enemy.follow(player)
             enemy_dx = math.cos(enemy.angle) * enemy.speed
             enemy_dy = math.sin(enemy.angle) * enemy.speed
@@ -547,8 +570,8 @@ while running:
                     if bullet.hitbox.colliderect(enemy.hitbox):
                         enemy.health -= bullet.damage
                         if enemy.health <= 0:
-                            enemy.hitbox.center = (1000, 200)
-                            enemy.health = enemy.max_health
+                            enemys.remove(enemy)
+                            
                         hit = True
                         break
                 
@@ -575,6 +598,11 @@ while running:
         
         pygame.display.flip()
 
+        if not enemys:        
+            for  i, button in enumerate(buttons):
+                if button.season == Current_level and i + 1 < len(buttons):
+                    unlocked.add(buttons[i + 1].season)
+            state = "menu"
 
     
 
