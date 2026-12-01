@@ -176,8 +176,8 @@ button_winter_locked = pygame.image.load("UI_images/button_winter_locked.png").c
 level_enemys = {
     "summer": [(1000, 200)],
     "winter": [(1000, 200), (1000, 400)],
-    "spring": [(1000,200), (1000, 400), (1000, 600)],
-    "fall": [(1000,200), (1000, 400), (1000, 600), (1000, 640)]
+    "fall": [(1000,200), (1000, 400), (1000, 600)],
+    "spring": [(1000,200), (1000, 400), (1000, 600), (1000, 640)]
 
 }
 def loadLevel(season):
@@ -187,7 +187,14 @@ def loadLevel(season):
 
     
     for x, y in level_enemys[season]:
-        enemys.append(Enemy(x, y))
+        enemy = Enemy(x, y, enemy_images[season][current_round])
+        enemy.weapon.damage = 10 * 2 ** current_round
+        enemy.weapon.speed = 10 / (1 + current_round)
+        enemy.weapon.reach = 300 * (1 + current_round)
+        enemy.max_health = 50 + 25 * current_round
+        enemy.health = enemy.max_health
+        
+        enemys.append(enemy)
 
 
     for row_number, row in enumerate(levels[season]):
@@ -293,7 +300,7 @@ class Bullet():
 
 
 class EnemyWeapon():
-    def __init__(self, x, y, cooldown, damge=10):
+    def __init__(self, x, y, cooldown, reach=300, speed=10, damage=10):
         self.radius = 30
         self.angle = 0
         self.timer = 0
@@ -303,7 +310,9 @@ class EnemyWeapon():
         self.origonal = pygame.transform.smoothscale(self.origonal, (20, 20))
         self.image = self.origonal
         self.cooldown = cooldown
-        self.damage = damge
+        self.damage = damage
+        self.speed = speed
+        self.reach = reach
         self.distance_x = 0
         self.distance_y = 0
     def follow(self,player, entity):
@@ -334,7 +343,7 @@ class EnemyWeapon():
         self.timer = self.cooldown
 
 class Enemy():
-    def __init__(self, x, y) :
+    def __init__(self, x, y, image) :
         
         self.speed = 2
         self.health = 50
@@ -345,9 +354,8 @@ class Enemy():
         self.hitbox.center = (x, y)
         self.weapon = EnemyWeapon(x + 40, y - 10, 0.75)  
 
-        self.origonal = pygame.image.load("enemy.png").convert_alpha()
+        self.origonal = image
         # smoothscale blen pxiels together as they are trasnformed/ stretch shrucnk
-        self.origonal = pygame.transform.smoothscale(self.origonal, (30, 30))
         
         self.image = self.origonal
         self.rect = self.image.get_rect(center= (x, y))
@@ -367,17 +375,34 @@ class Enemy():
         
 enemys = []
 
+enemy_files = {
+    "summer": ("enemies/enemy_summer_1.png", "enemies/enemy_summer_2.png", "enemies/enemy_summer_3.png", "enemies/enemy_summer_4.png"),
+    "winter": ("enemies/enemy_winter_1.png", "enemies/enemy_winter_2.png", "enemies/enemy_winter_3.png", "enemies/enemy_winter_4.png"),
+    "fall": ("enemies/enemy_fall_1.png", "enemies/enemy_fall_2.png", "enemies/enemy_fall_3.png", "enemies/enemy_fall_4.png"),
+    "spring": ("enemies/enemy_spring_1.png", "enemies/enemy_spring_2.png", "enemies/enemy_spring_3.png", "enemies/enemy_spring_4.png")
+}
 
+enemy_images = {}
 
+for season, files in enemy_files.items():
+    enemy_images[season] = [] # makes a empyty list for season
+    for file in files:
+        image = pygame.image.load(file)
+        image = pygame.transform.scale(image, (25, 25))
+        enemy_images[season].append(image) # adds the enmy to that list
+    
+    
 
 
 def drawHealthBar(surface, x, y,width, hight , health, max_health):
     ratio = max(0, health)/max_health
     # background
+
+   
     
-    pygame.draw.rect(surface, (120, 0, 0), (x, y, width, hight))
-    pygame.draw.rect(surface, (0, 200, 0), (x, y, int(width * ratio), hight))
-    pygame.draw.rect(surface, (0, 0, 0), (x, y, width, hight), 2) # 2 is the width of the line
+    pygame.draw.rect(surface, (120, 0, 0), (x, y, width, hight)) # under thing
+    pygame.draw.rect(surface, (0, 200, 0), (x, y, int(width * ratio), hight)) # jsut the green bar
+    pygame.draw.rect(surface, (0, 0, 0), (x, y, width , hight), 2) # 2 is the width of the line
     
 def enemyFire():
     pass
@@ -386,15 +411,7 @@ weapon1 = Weapon( 30, 0.5, (player.hitbox.x) + 40, (player.hitbox.y - 10))
  
 
 def move(entity, dx, dy, others=()):
-    """
-    this is what makes collision
-    first the hit box is set  plus equal to watever distane_x is 
-    then it look though the walls list for the wlal cords
-    then checks for collision between the palyer hit box and any wall in the list
-    then it checks where you hit the wall
-    then depending on where you hit the wall it sets your positon to that walls edge
-    this is so you cannot pass right though the wall
-    """
+  
     # walls pus the hitbox of all other enyitys
     blocked = walls +[o.hitbox for o in others if o is not entity]
 
@@ -438,12 +455,41 @@ class mapButton():
         else:
             surface.blit(self.locked_image, self.hitbox)
 
+upgrade_files = {
+    "summer": ("upgrade_buttons/button_damage_summer.png", "upgrade_buttons/button_health_summer.png"),
+    "winter": ("upgrade_buttons/button_damage_winter.png", "upgrade_buttons/button_health_winter.png"),
+    "fall": ("upgrade_buttons/button_damage_fall.png", "upgrade_buttons/button_health_fall.png"),
+    "spring": ("upgrade_buttons/button_damage_spring.png", "upgrade_buttons/button_health_spring.png")
+}
+damage_images = {}
+health_images = {}
 
-      
+for season, (damage_file, health_file) in upgrade_files.items():
+    damage_images[season] = pygame.image.load(damage_file)
+    health_images[season] = pygame.image.load(health_file)
+
+class upgradeButton():
+    def __init__(self, x, y, images):
+        self.images = images
+        self.rect = images[season].get_rect(topleft = (x, y))
+    def draw(self, surface, season):
+        surface.blit(self.images[season], self.rect)
+        
+health_button = upgradeButton(900, 350, health_images)
+damage_button = upgradeButton(900, 510, damage_images)
+
+coins = 0     
 def menuDraw():
     screen.blit(menu_background, (0, 0))
+    pygame.font.init()
+    font = pygame.font.SysFont("arial", 50)
+    text = font.render(f"coins: {coins}", True,  (0, 0, 0))
+    health_button.draw(screen, Current_level)
+    damage_button.draw(screen, Current_level)
+    screen.blit(text, (1000, 50))
     for button in buttons:
         button.draw(screen)
+    
         
 unlocked = {"summer"}       
 
@@ -466,7 +512,13 @@ state = "menu"
 
 Current_level = "summer"
 
+current_round = 0
 
+damage_ug_cost = 20
+
+health_ug_cost = 20
+
+player_damage = 10
 
 while running:
     dt = clock.tick(60) / 1000 # seconds secne last frame
@@ -477,11 +529,26 @@ while running:
             running = False
         
         if state == "menu":
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if health_button.rect.collidepoint(event.pos) and coins >= health_ug_cost:
+                    coins -= health_ug_cost
+                    player.max_health += 20
+                    player.health = player.max_health
+                    health_ug_cost += 20
+                    print(player.max_health)
+                if damage_button.rect.collidepoint(event.pos) and coins >= damage_ug_cost:
+                    coins -= damage_ug_cost
+                    player_damage += 5
+                    damage_ug_cost += 20
+                    print(player_damage)
+            
             if event.type == pygame.MOUSEMOTION:
                 for button in buttons:
                     if button.hitbox.collidepoint(event.pos):
                         Current_level = button.season
             
+           
+
             if event.type == pygame.MOUSEBUTTONDOWN and event.button ==1:
                 for button in buttons:
                     if button.hitbox.collidepoint(event.pos) and button.season in unlocked:
@@ -495,7 +562,7 @@ while running:
         if state == "play" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             clicked = True
             if weapon1.timer == 0 and weapon1.ammo > 0:
-                bullets.append(Bullet(weapon1.hitbox.centerx, weapon1.hitbox.centery, weapon1.angle, 300, owner=player))
+                bullets.append(Bullet(weapon1.hitbox.centerx, weapon1.hitbox.centery, weapon1.angle, 300, owner=player, damage=player_damage))
                 weapon1.attack()
                 
         
@@ -547,7 +614,7 @@ while running:
             
 
             if weapon.timer == 0:
-                bullets.append(Bullet(weapon.hitbox.centerx, weapon.hitbox.centery, weapon.angle, 300, owner=enemy))
+                bullets.append(Bullet(weapon.hitbox.centerx, weapon.hitbox.centery, weapon.angle, reach=weapon.reach, owner=enemy, speed=weapon.speed, damage=weapon.damage))
                 weapon.attack()
 
             
@@ -562,16 +629,18 @@ while running:
         for enemy in enemys:
             screen.blit(enemy.image, enemy.hitbox)
             screen.blit(enemy.weapon.image, enemy.weapon.hitbox)
-            drawHealthBar(screen, enemy.hitbox.x , enemy.hitbox.y, 40,  10, enemy.health, enemy.max_health)
+            bar_width = int(enemy.max_health * 0.8)   # 50 health = 40 pixels
+            bar_x = enemy.hitbox.centerx - bar_width // 2
+            bar_y = enemy.hitbox.y - 15
+            drawHealthBar(screen, bar_x , bar_y - 10, bar_width,  10, enemy.health, enemy.max_health)
 
         screen.blit(player.image, player.hitbox)
         screen.blit(weapon1.image, weapon1.hitbox)
         
       
+        bar_width = int(player.max_health * 2)   # 100 health = 200 px, 120 = 240 px
         
-        
-        drawHealthBar(screen, 20, 10, 200, 20, player.health, player.max_health)
-       
+        drawHealthBar(screen, 20, 10, bar_width, 20, player.health, player.max_health)
         # updates bullets postion and the if it hits a wall it gets removed from list
         for bullet in bullets:
             
@@ -583,9 +652,11 @@ while running:
             if bullet.owner == player:
                 for enemy in enemys:
                     if bullet.hitbox.colliderect(enemy.hitbox):
+                        
                         enemy.health -= bullet.damage
                         if enemy.health <= 0:
                             enemys.remove(enemy)
+                            coins += 20
                             
                         hit = True
                         break
@@ -593,10 +664,14 @@ while running:
             else:
                 
                 if bullet.hitbox.colliderect(player.hitbox):
+                    print("round:", current_round, "damage:", bullet.damage)
+
                     player.health -= bullet.damage
                     if player.health <= 0:
                         player.hitbox.center = (80, 80)
                         player.health = player.max_health
+                        state = "menu"
+                        current_round = 0
                         
                     hit = True
                 
@@ -615,11 +690,19 @@ while running:
 
         if not enemys:  
             player.hitbox.center = (80, 80)
-            player.health = player.max_health      
-            for  i, button in enumerate(buttons):
-                if button.season == Current_level and i + 1 < len(buttons):
-                    unlocked.add(buttons[i + 1].season)
-            state = "menu"
+            player.health = player.max_health  
+            current_round += 1
+            
+          
+                
+            if current_round < 4:  
+                loadLevel(Current_level)
+            else:
+                current_round = 0
+                for  i, button in enumerate(buttons):
+                    if button.season == Current_level and i + 1 < len(buttons):
+                        unlocked.add(buttons[i + 1].season)
+                state = "menu"
 
     
 
