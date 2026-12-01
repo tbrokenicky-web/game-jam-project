@@ -104,7 +104,7 @@ spring_level = [
     "#..............................#",
     "################################",
 ]
-
+# {} creata a dixtion so the name of stuff in a list is whatever text name you give it
 levels = {
 
     "summer": summer_level,
@@ -133,14 +133,29 @@ files = {
 backgrounds = {}
 
 wall_images = {}
-
+# gets the amount of names and the names the two diffrent sides for varibales
 for season, (background_file, wall_file) in files.items():
-    backgrounds[season] = pygame.image.load(background_file).convert()
-    image = pygame.image.load(wall_file)
-    wall_images[season] = pygame.transform.scale(image, (TILE, TILE))
+    backgrounds[season] = pygame.image.load(background_file).convert() # gets and stores the bg image to backgrounds
+    image = pygame.image.load(wall_file) # gets the wall image from the file
+    wall_images[season] = pygame.transform.scale(image, (TILE, TILE)) # makes it right size and saves it to wall_images
 
-bullet_image = pygame.image.load("bullets/bullet_summer.png").convert_alpha()
-bullet_image = pygame.transform.scale(bullet_image, (20, 20))
+bullet_files = {
+    "summer": ("bullets/bullet_summer.png"),
+    "winter": ("bullets/bullet_winter.png"),
+    "fall": ("bullets/bullet_autumn.png"),
+    "spring": ("bullets/bullet_spring.png")
+}
+bullet_images = {}
+
+for season, (bullet_file) in bullet_files.items():
+    bullet_image = pygame.image.load(bullet_file)
+    bullet_images[season] = pygame.transform.scale(bullet_image, (20, 20)).convert_alpha()
+
+
+
+
+
+
 
 menu_background = pygame.image.load("UI_images/menu_background.png").convert()
 menu_background = pygame.transform.scale(menu_background, (WIDTH, HIGHT))
@@ -496,7 +511,7 @@ while running:
         pygame.display.flip()
     elif state == "play":
         
-            
+         
         # this is the player movent and 
         keys = pygame.key.get_pressed()
         # jsut tell me how much my player is moving
@@ -588,17 +603,19 @@ while running:
             if hit:
                 bullets.remove(bullet)
                 continue
-            screen.blit(bullet.image, bullet.hitbox)
+            screen.blit(bullet_images[Current_level], bullet.hitbox)
             for wall in walls:
                 if bullet.hitbox.colliderect(wall):
                     bullets.remove(bullet)
                     break
                     
-                
+               
         
         pygame.display.flip()
 
-        if not enemys:        
+        if not enemys:  
+            player.hitbox.center = (80, 80)
+            player.health = player.max_health      
             for  i, button in enumerate(buttons):
                 if button.season == Current_level and i + 1 < len(buttons):
                     unlocked.add(buttons[i + 1].season)
